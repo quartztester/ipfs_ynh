@@ -1,0 +1,41 @@
+#!/bin/bash
+
+#=================================================
+# IMPORT GENERIC HELPERS
+#=================================================
+
+# Keep this path for calling _common.sh inside the execution's context of backup and restore scripts
+source ../settings/scripts/_common.sh
+source /usr/share/yunohost/helpers
+
+ynh_print_info "Declaring files to be backed up..."
+
+#=================================================
+# BACKUP THE APP MAIN DIR AND SYSTEM CONFIGURATION
+#=================================================
+
+ynh_backup "$install_dir"
+
+ynh_backup "/etc/nginx/conf.d/$domain.d/$app.conf"
+ynh_backup "/etc/systemd/system/$app.service"
+ynh_backup "/etc/logrotate.d/$app"
+
+#=================================================
+# BACKUP THE IPFS REPOSITORY (WITHOUT BLOCK DATA)
+#=================================================
+
+ynh_print_info "Backing up node identity, settings and pins; the block data itself is content-addressed and re-downloadable, so it is not backed up."
+
+ynh_backup "$data_dir/config"
+ynh_backup "$data_dir/version"
+ynh_backup "$data_dir/datastore_spec"
+ynh_backup "$data_dir/datastore"
+
+if [ -e "$data_dir/keystore" ]; then
+    ynh_backup "$data_dir/keystore"
+fi
+if [ -e "$data_dir/provider-keystore" ]; then
+    ynh_backup "$data_dir/provider-keystore"
+fi
+
+ynh_print_info "Backup script completed for $app. (YunoHost will then actually copy those files to the archive)."

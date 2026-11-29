@@ -1,0 +1,83 @@
+#:schema https://raw.githubusercontent.com/YunoHost/apps/main/schemas/manifest.v2.schema.json
+
+packaging_format = 2
+
+id = "ipfs"
+name = "IPFS (Kubo)"
+description.en = "Content-addressed P2P file system: pin and serve data, manage the node via Web UI"
+description.fr = "Système de fichiers pair-à-pair adressé par contenu : épinglez et diffusez des données, gérez le nœud via l'interface web"
+
+version = "0.43.2~ynh1"
+
+maintainers = []
+
+[upstream]
+license = "MIT, Apache-2.0"
+website = "https://ipfs.tech"
+admindoc = "https://docs.ipfs.tech/install/command-line/"
+code = "https://github.com/ipfs/kubo"
+
+[integration]
+yunohost = ">= 12.1.17"
+helpers_version = "2.1"
+architectures = ["amd64", "arm64"]
+multi_instance = true
+
+ldap = "not_relevant"
+sso = "not_relevant"
+
+disk = "300M"
+ram.build = "50M"
+ram.runtime = "500M"
+
+[install]
+    [install.domain]
+    type = "domain"
+
+    [install.path]
+    # The Web UI calls the RPC API at <domain>/api/v0: installing at the root
+    # of a dedicated (sub)domain gives a fully working interface out of the
+    # box. Sub-folder installs work but need the API URL tweaked in the Web
+    # UI settings, see doc/ADMIN.md.
+    type = "path"
+    default = "/"
+
+    [install.init_main_permission]
+    # The Web UI is a full admin panel for the node (config, pins, uploads)
+    type = "group"
+    default = "admins"
+
+[resources]
+    [resources.sources.main]
+    # Per-arch keys only: a plain `url` would shadow the arch-specific ones
+    amd64.url = "https://github.com/ipfs/kubo/releases/download/v0.43.2/kubo_v0.43.2_linux-amd64.tar.gz"
+    amd64.sha256 = "94b3199660350530438be8bebf51e1e995d0bfae57184294c2f35b9a128378ca"
+    arm64.url = "https://github.com/ipfs/kubo/releases/download/v0.43.2/kubo_v0.43.2_linux-arm64.tar.gz"
+    arm64.sha256 = "5a9115f2d2ce64c60c3a9d0743c3e47d723bcd9b0fff76af730eab0b49c0be62"
+
+    autoupdate.strategy = "latest_github_release"
+    autoupdate.upstream = "ipfs/kubo"
+    autoupdate.asset.amd64 = "_linux-amd64\\.tar\\.gz$"
+    autoupdate.asset.arm64 = "_linux-arm64\\.tar\\.gz$"
+
+    [resources.system_user]
+
+    [resources.install_dir]
+
+    [resources.data_dir]
+
+    [resources.permissions]
+    main.url = "/"
+
+    [resources.ports.main]
+    # libp2p swarm listener (TCP + QUIC); port-forwarding it improves reachability
+    default = 4001
+
+    [resources.ports.api]
+    default = 5001
+
+    [resources.ports.gateway]
+    default = 8080
+
+    [resources.apt]
+    packages = "ca-certificates"

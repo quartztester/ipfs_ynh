@@ -1,0 +1,73 @@
+#!/bin/bash
+
+#=================================================
+# IMPORT GENERIC HELPERS
+#=================================================
+
+source _common.sh
+source /usr/share/yunohost/helpers
+
+#=================================================
+# DOWNLOAD, CHECK AND UNPACK SOURCE
+#=================================================
+ynh_script_progression "Setting up source files..."
+
+ynh_setup_source --dest_dir="$install_dir"
+chown -R "$app:$app" "$install_dir"
+
+ynh_script_progression "Preparing log directory..."
+
+mkdir -p "/var/log/$app"
+chown "$app:$app" "/var/log/$app"
+
+#=================================================
+# INITIALIZE THE IPFS REPOSITORY
+#=================================================
+ynh_script_progression "Initializing the IPFS repository..."
+
+# Kubo runs on small hardware with the 'lowpower' profile, at the cost of
+# slower re-announcement of pinned content. Upstream recommends >= 6 GB RAM
+# for a full-power node; YunoHost boxes usually have far less.
+total_ram=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+if [ "$total_ram" -lt 4000 ]; then
+    ipfs_profile="lowpower"
+else
+    ipfs_profile=""
+fi
+ynh_app_setting_set --key=ipfs_profile --value="$ipfs_profile"
+
+if [ ! -f "$data_dir/config" ]; then
+    if [ -n "$ipfs_profile" ]; then
+        ynh_exec_as_app env IPFS_PATH="$data_dir" "$install_dir/ipfs" init --profile="$ipfs_profile"
+    else
+        ynh_exec_as_app env IPFS_PATH="$data_dir" "$install_dir/ipfs" init
+    fi
+fi
+
+_ipfs_configure
+
+#=================================================
+# SYSTEM CONFIGURATION
+#=================================================
+ynh_script_progression "Adding system configurations related to $app..."
+
+ynh_config_add_nginx
+
+ynh_config_add_systemd
+
+yunohost service add "$app" --description="IPFS (Kubo) daemon" --log="/var/log/$app/$app.log" --needs_exposed_ports "$port"
+
+ynh_config_add_logrotate
+
+#=================================================
+# START SYSTEMD SERVICE
+#=================================================
+ynh_script_progression "Starting $app's systemd service..."
+
+ynh_systemctl --service="$app" --action="start"
+
+#=================================================
+# END OF SCRIPT
+#=================================================
+
+ynh_script_progression "Installation of $app completed"

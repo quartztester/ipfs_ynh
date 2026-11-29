@@ -1,0 +1,61 @@
+#!/bin/bash
+
+#=================================================
+# IMPORT GENERIC HELPERS
+#=================================================
+
+# Keep this path for calling _common.sh inside the execution's context of restore scripts
+source ../settings/scripts/_common.sh
+source /usr/share/yunohost/helpers
+
+#=================================================
+# RESTORE THE APP MAIN DIR
+#=================================================
+ynh_script_progression "Restoring the app main directory..."
+
+ynh_restore "$install_dir"
+chown -R "$app:$app" "$install_dir"
+
+#=================================================
+# RESTORE THE IPFS REPOSITORY
+#=================================================
+ynh_script_progression "Restoring the IPFS repository (block data is re-fetched from the network on demand)..."
+
+for subpath in config version datastore_spec datastore keystore provider-keystore; do
+    ynh_restore "$data_dir/$subpath" || true
+done
+
+# The daemon recreates the block storage directories on first start.
+chown -R "$app:$app" "$data_dir"
+# Some paths (e.g. datastore/) can be archived with modes that deny the app
+# user write access; make sure the repo stays app-readable and -writable.
+chmod -R u+rwX "$data_dir"
+
+mkdir -p "/var/log/$app"
+chown "$app:$app" "/var/log/$app"
+
+# Ports and domain may have been re-attributed on this machine
+_ipfs_configure
+
+#=================================================
+# RESTORE SYSTEM CONFIGURATION
+#=================================================
+ynh_script_progression "Restoring system configurations related to $app..."
+
+ynh_restore "/etc/nginx/conf.d/$domain.d/$app.conf"
+ynh_restore "/etc/systemd/system/$app.service"
+systemctl enable "$app.service" --quiet
+
+ynh_restore "/etc/logrotate.d/$app"
+
+yunohost service add "$app" --description="IPFS (Kubo) daemon" --log="/var/log/$app/$app.log" --needs_exposed_ports "$port"
+
+#=================================================
+# RELOAD NGINX AND START THE APP SERVICE
+#=================================================
+ynh_script_progression "Reloading NGINX web server and starting $app's service..."
+
+ynh_systemctl --service="$app" --action="start"
+ynh_systemctl --service=nginx --action=reload
+
+ynh_script_progression "Restoration completed for $app"
