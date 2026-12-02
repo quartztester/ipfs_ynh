@@ -1,0 +1,22 @@
+#:schema https://github.com/YunoHost/apps/raw/main/schemas/config_panel.v1.schema.json
+
+version = "1.0"
+
+[main]
+name.en = "IPFS (Kubo)"
+services = ["__APP__"]
+
+    [main.limits]
+    name.en = "Storage limits"
+
+        [main.limits.repo_size_limit_gb]
+        ask.en = "Maximum repository size (in GB)"
+        type = "number"
+        min = 1
+        bind = "settings"
+
+        [main.limits.disk_write_speed_kbps]
+        ask.en = "Maximum disk write speed (in KB/s)"
+        type = "number"
+        min = 16
+        bind = "settings"

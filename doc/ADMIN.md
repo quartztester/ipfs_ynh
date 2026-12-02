@@ -1,5 +1,28 @@
 ## Tuning the node
 
+The two storage limits are app settings, editable in the YunoHost admin
+under *Apps > IPFS > Settings*, or with:
+
+```bash
+sudo yunohost app config set ipfs repo_size_limit_gb -v 20
+sudo yunohost app config set ipfs disk_write_speed_kbps -v 2048
+```
+
+How each limit is enforced:
+
+ - **Disk write speed** (`disk_write_speed_kbps`): hard limit from systemd's
+   per-service IO controller (`IOWriteBandwidthMax` on the data directory's
+   device). Writes only; reads are not capped.
+ - **Repository size** (`repo_size_limit_gb`): two layers. Kubo's automatic
+   GC (daemon runs with `--enable-gc`, `Datastore.StorageGCWatermark=80`)
+   reclaims *unpinned* blocks once the datastore grows past 80% of the
+   limit. Pinned data is never collected, so the hard backstop is the
+   unit's `DiskWriteSpaceQuota` — which is only enforced when the
+   filesystem hosting the data dir is mounted with user quotas
+   (`usrquota`); otherwise it is accepted and ignored by systemd.
+   Short version: without filesystem quotas, treat the size limit as a cap
+   on *unpinned* data, not an absolute wall.
+
 The daemon is configured like any Kubo node, with the `ipfs` binary as the
 app user:
 

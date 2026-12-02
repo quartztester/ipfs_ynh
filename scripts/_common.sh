@@ -23,4 +23,11 @@ _ipfs_configure() {
         "[\"https://$domain\"]"
     ynh_exec_as_app env IPFS_PATH="$data_dir" "$install_dir/ipfs" config --json API.HTTPHeaders.Access-Control-Allow-Methods \
         "[\"POST\",\"PUT\"]"
+
+    # Storage cap companion to the systemd unit limits: auto-GC (daemon runs
+    # with --enable-gc) triggers below StorageMax, reclaiming *unpinned*
+    # blocks only. Pinned data is kept and relies on the unit's
+    # DiskWriteSpaceQuota for a hard stop.
+    ynh_exec_as_app env IPFS_PATH="$data_dir" "$install_dir/ipfs" config Datastore.StorageMax "${repo_size_limit_gb:-10}GB"
+    ynh_exec_as_app env IPFS_PATH="$data_dir" "$install_dir/ipfs" config Datastore.StorageGCWatermark 80
 }

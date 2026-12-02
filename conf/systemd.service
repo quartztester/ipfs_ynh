@@ -8,9 +8,16 @@ User=__APP__
 Group=__APP__
 Environment=IPFS_PATH=__DATA_DIR__
 WorkingDirectory=__DATA_DIR__
-ExecStart=__INSTALL_DIR__/ipfs daemon
+ExecStart=__INSTALL_DIR__/ipfs daemon --enable-gc
 StandardOutput=append:/var/log/__APP__/__APP__.log
 StandardError=inherit
+
+### Resource limits (from app settings repo_size_limit_gb / disk_write_speed_kbps)
+IOAccounting=yes
+IOWriteBandwidthMax=__DATA_DIR__ __DISK_WRITE_SPEED_KBPS__K
+# Hard repo cap; only actually enforced where the filesystem has user quotas
+# enabled (usrquota mount option) - silently inert elsewhere, see doc/ADMIN.md.
+DiskWriteSpaceQuota=__REPO_SIZE_LIMIT_GB__G
 
 ### Sandboxing baseline
 NoNewPrivileges=yes

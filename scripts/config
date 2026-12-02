@@ -1,0 +1,19 @@
+#!/bin/bash
+
+source _common.sh
+source /usr/share/yunohost/helpers
+
+# Apply storage/write limits changed from the config panel (settings-bound
+# questions); the panel restarts the service itself afterwards.
+ynh_app_config_apply() {
+    _ynh_app_config_apply
+
+    # Re-read: the fresh panel values are only guaranteed via settings here.
+    repo_size_limit_gb=$(ynh_app_setting_get --key=repo_size_limit_gb)
+    disk_write_speed_kbps=$(ynh_app_setting_get --key=disk_write_speed_kbps)
+
+    _ipfs_configure
+    ynh_config_add_systemd
+}
+
+ynh_app_config_run "${1:-show}"

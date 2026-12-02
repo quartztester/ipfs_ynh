@@ -26,6 +26,9 @@ chown -R "$app:$app" "$install_dir"
 # ENSURE DOWNWARD COMPATIBILITY
 #=================================================
 ynh_app_setting_set_default --key=ipfs_profile --value=""
+# Added in 0.43.2~ynh2: defaults for installs predating the storage limits.
+ynh_app_setting_set_default --key=repo_size_limit_gb --value=10
+ynh_app_setting_set_default --key=disk_write_speed_kbps --value=1024
 
 # The repo may have been created by an older install where the loopback ports
 # or the CORS origin were never set; re-apply them on every upgrade.

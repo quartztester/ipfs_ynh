@@ -7,7 +7,7 @@ name = "IPFS (Kubo)"
 description.en = "Content-addressed P2P file system: pin and serve data, manage the node via Web UI"
 description.fr = "Système de fichiers pair-à-pair adressé par contenu : épinglez et diffusez des données, gérez le nœud via l'interface web"
 
-version = "0.43.2~ynh1"
+version = "0.43.2~ynh2"
 
 maintainers = []
 
@@ -46,6 +46,24 @@ ram.runtime = "500M"
     # The Web UI is a full admin panel for the node (config, pins, uploads)
     type = "group"
     default = "admins"
+
+    [install.repo_size_limit_gb]
+    type = "number"
+    default = 10
+    min = 1
+    ask.en = "Maximum repository size (in GB)"
+    ask.fr = "Taille maximale du dépôt (en Go)"
+    help.en = "Grows unbounded only beyond this: unpinned data is garbage-collected automatically at 80% of the limit. The hard cap (systemd DiskWriteSpaceQuota) needs filesystem user quotas enabled, see the admin doc."
+    help.fr = "Les blocs non épinglés sont nettoyés automatiquement à 80 % de la limite. Le quota dur (DiskWriteSpaceQuota de systemd) nécessite les quotas utilisateur sur le système de fichiers, voir la doc admin."
+
+    [install.disk_write_speed_kbps]
+    type = "number"
+    default = 1024
+    min = 16
+    ask.en = "Maximum disk write speed (in KB/s)"
+    ask.fr = "Vitesse maximale d'écriture disque (en Ko/s)"
+    help.en = "Enforced by systemd's per-service IO bandwidth controller. 1024 = 1 MB/s."
+    help.fr = "Appliqué par le contrôleur de bande passante IO de systemd. 1024 = 1 Mo/s."
 
 [resources]
     [resources.sources.main]

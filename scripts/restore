@@ -44,6 +44,9 @@ ynh_script_progression "Restoring system configurations related to $app..."
 
 ynh_restore "/etc/nginx/conf.d/$domain.d/$app.conf"
 ynh_restore "/etc/systemd/system/$app.service"
+# Re-render so the IO/quota limits follow the restored settings (a backup
+# taken before ~ynh2 has a unit without them).
+ynh_config_add_systemd
 systemctl enable "$app.service" --quiet
 
 ynh_restore "/etc/logrotate.d/$app"
